@@ -18,7 +18,7 @@ jobs:
 
       - name: Unpack archive
         run: |
-          unzip -o gotovo-site.zip -d .
+          unzip -o gotovo-dist.zip -d .
           rm gotovo-site.zip
 
       - name: Commit unpacked files
