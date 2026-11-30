@@ -1,70 +1,26 @@
-name: Deploy to GitHub Pages
-
-on:
-  push:
-    branches: [main]
-  workflow_dispatch:
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: true
-
-jobs:
-  deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Unzip site
-        id: unzip
-        run: |
-          unzip -q gotovo-dist.zip -d _unzipped
-          INDEX=$(find _unzipped -name index.html | head -n 1)
-          echo "Найден: $INDEX"
-          echo "dir=$(dirname "$INDEX")" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/configure-pages@v5
-
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: ${{ steps.unzip.outputs.dir }}
-
-      - id: deployment
-        uses: actions/deploy-pages@v4name: Unpack Archive
+name: Unzip site
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
-  unpack:
+  unzip:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Unpack archive
+      - name: Unzip and commit
         run: |
-          unzip -o gotovo-dist.zip -d .
-          rm gotovo-site.zip
-
-      - name: Commit unpacked files
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          unzip -q -o gotovo-dist.zip -d _unzipped
+          INDEX=$(find _unzipped -name index.html | head -n 1)
+          DIR=$(dirname "$INDEX")
+          cp -r "$DIR"/. .
+          rm -rf _unzipped gotovo-dist.zip
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
           git add -A
-          git commit -m "Unpack site archive" || echo "Nothing to commit"
+          git commit -m "Unzip site" || echo "nothing to commit"
           git push
